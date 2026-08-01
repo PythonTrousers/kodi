@@ -17,6 +17,14 @@
 		<setting id="auto_select_collection" type="bool" label="Auto-Select Search Collection" default="false"/>
 	</category>
 
+	<category label="Downloads">
+		<setting id="movie_dl_path" type="folder" label="Movie Download Directory" default=""/>
+		<setting id="tv_dl_path" type="folder" label="TV Show Download Directory" default=""/>
+		<setting id="audio_dl_path" type="folder" label="Audio/Music Download Directory" default=""/>
+		<setting id="show_dl_notification" type="bool" label="Show Download Complete Notifications" default="true"/>
+		<setting id="dl_format_override" type="bool" label="Use Auto-Select Stream Settings for Downloads" default="false"/>
+	</category>
+
 	<category label="Advanced">
 		<setting id="timeout" type="number" label="30001" default="8"/>
 		<setting id="clear_cache" type="action" label="30002" action="RunPlugin(plugin://plugin.video.iatheater/?action=clear)"/>

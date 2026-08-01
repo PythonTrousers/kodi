@@ -1,5 +1,19 @@
 Patch Notes & Changelog
 
+v1.0.0 - 2026-07-31
+-----------------------------
+Internet Archive Theater 1.0 Release
+
+Added:
+* Background Download Manager: Users can now download media directly to their local storage without locking up the Kodi interface. Download progress is tracked natively in the background via Kodi's ProgressBG dialog.
+* Local Downloads Menu: A new "Local Downloads" hub is available on the main menu, neatly separating your downloaded Movies, TV Shows, and Audio files.
+* In-App File Management: Downloaded files can be permanently deleted from your local storage directly within the addon using the new "Delete File" context menu option.
+* Download Path Failsafes: If a download is triggered without a configured path, the addon safely intercepts the request and asynchronously opens the settings menu to prompt configuration.
+
+Changed & Fixed:
+* Popular Collections Overhaul: Fixed a bug that incorrectly filtered popular collections to only display audio. The menu has been streamlined to offer explicit "Popular Video" and "Popular Audio" subdirectories, eliminating API duplication and cross-contamination.
+* Asynchronous UI Fixes: Settings menus now open via non-blocking macros to prevent thread crashes during unconfigured download attempts.
+
 v0.3.3 - 2026-06-19
 -----------------------------
 Added:
@@ -17,7 +31,6 @@ v0.3.2 - Hotfix - 2026-06-18
 --------------------------------------
 Native Resume URL Matching
 * Resume Tracking Fix: Fixed a bug where media launched from the Continue Watching folder would fail to trigger Kodi's native resume prompt. Added the missing search_type parameter to the local resume JSON and injected it into the generated folder URLs to ensure they perfectly match Kodi's internal database tracking.
-
 
 v0.3.1 - 2026-06-18
 -----------------------------
@@ -42,7 +55,6 @@ Playback & Performance Optimizations:
 * Event-Driven Resume Tracker: Completely replaced the aggressive background polling loop with a custom IATPlayer subclass. The script now natively hooks into Kodi's onPlayBackEnded and onPlayBackStopped events to perfectly handle playlist auto-advancing and manual exits.
 * Silent Cache Loop: Introduced an ultra-low-overhead 60-second silent caching loop to protect your resume progress against Kodi's aggressive player teardown sequences.
 
-
 v0.3.0 - 2026-06-17
 -----------------------------
 Internet Archive Theater (IAT) Major Update
@@ -65,12 +77,10 @@ Under-the-Hood Structural Fixes:
 * API Communicator: Created a unified fetch_archive_metadata handler. Actively prevents HTTP 400 errors by safely stripping empty filter_map parameters.
 * Math Fix: Corrected a loop indentation bug inside format_bytes. Accurately calculates and stringifies MB/GB file sizes in the UI.
 
-
 Repository Generator Tools
 ------------------------------------
 Build Script Updates (_generator.py)
 * Automated Cleanups: Updated create_zip and sync_root_zip functions. Dynamically sweeps directories and deletes pre-existing .zip files before packaging. Ensures only the current iteration dictated by addon.xml is maintained.
-
 
 v0.2.2 & 0.2.3 - Hotfixes - 2026-06-16
 ------------------------------------------------
@@ -78,14 +88,12 @@ Playback & Search Stability Updates
 * Playlist Stability (0.2.2): Removed background threading for playlist generation in play_video. Executing synchronously prevents concurrent busydialogs crashes in Kodi during track transitions.
 * Search Fixes (0.2.3): Fixed collection string slicing typo within the search_word function. Removed downloads desc sorting parameter to resolve image server timeouts.
 
-
 v0.2.1 - 2026-06-16
 -----------------------------
 Routing & UI Adjustments
 * Search Routing: Fixed general video search routing trap.
 * Sorting Logic: Implemented hybrid relevance sorting.
 * UI Bypass: Added "None" global bypass option to collection dialogs.
-
 
 v0.2.0 Beta - 2026-06-16
 ----------------------------------

@@ -37,6 +37,9 @@ In the spirit of open-source transparency, please note that the addons in this r
 *Note: This addon is a massive, heavily modified fork and spiritual successor to the original `plugin.video.archive.org` by gujal. Because the original addon was abandoned and broken by API changes, IAT was built from the ground up as a standalone app with entirely rewritten logic, custom UI flows, and expanded playback capabilities.*
 
 #### <a id="features"></a>Features & Additions
+* **Background Download Manager:** Stream media directly to your local storage without locking up Kodi. Background downloading handles the transfer while you continue to browse or watch other media.
+* **Local Downloads Library:** Seamlessly browse your downloaded Movies, TV Shows, and Audio files through a brand-new "Local Downloads" menu built into the addon.
+* **In-App File Deletion:** Remove massive local files natively using the "Delete File" context menu option on any saved list item.
 * **Continue Watching (Resume Data):** Added custom local JSON tracking to remember where you left off in a video. Seamlessly integrates with Kodi's native UI to prompt you to resume or restart upon selection.
 * **Search History Tracking:** Your recent searches are now locally saved, making it easy to jump back into a previous query without retyping.
 * **Granular Search Categories:** Replaced the old "Search All" with specific searches for Movies, TV Shows, and Audio, which intelligently target specific Internet Archive collections.
@@ -48,10 +51,11 @@ In the spirit of open-source transparency, please note that the addons in this r
 * **Collection Search:** A dedicated search route to discover and browse user-curated collections globally across the Internet Archive.
 * **Binge-Watching / Auto-Play Queue:** Added a threaded background tracker that automatically queues up the next episode or track in a playlist sequence.
 * **Smart Stream Selection:** Replaced raw file dumps with a clean selection menu. The addon now extracts and displays resolution, file size, and source format.
-* **Expanded Settings UI:** A massive settings overhaul allows you to set preferred video/audio formats, cap maximum resolutions, enable/disable auto-play, and easily restore your collections back to their default factory settings. 
+* **Expanded Settings UI:** A massive settings overhaul allows you to set preferred video/audio formats, cap maximum resolutions, designate local download paths, enable/disable auto-play, and easily restore your collections back to their default factory settings. 
 * **Custom Visuals:** Added a native Kodi splash screen on startup to improve the aesthetic experience.
 
 #### <a id="optimizations"></a>Under-the-Hood Optimizations
+* **xbmcvfs Cross-Platform Integration:** Implemented `xbmcvfs.File` streaming chunks and `xbmcvfs.listdir` scraping to ensure robust cross-platform reading and writing for the download manager across Windows, Linux, and Android ecosystems.
 * **Global API Standardization:** Injected a custom User-Agent string across all backend queries to ensure strict compliance with Archive.org developer guidelines and prevent server throttling.
 * **Dynamic Media Typing:** The addon reads the `mediatype` of every item on the fly, allowing for infinite folder traversal and preventing audio files from being incorrectly filtered out of general collection searches.
 * **Strict Media Filtering:** Advanced regex and extension filtering automatically removes unplayable files, text documents, and junk data from your curated search results.
@@ -90,22 +94,29 @@ Internet Archive Theater (IAT) offers a robust set of features to navigate the m
 ### 1. Main Menu Breakdown
 The main menu is your starting point and is divided into specific functional routes:
 * **Continue Watching:** Access your locally saved resume points to instantly pick up videos exactly where you left off.
+* **Local Downloads:** A dedicated hub to natively browse and manage files you have saved to your system's hard drive.
 * **Search Movies, TV Shows, Audio:** These are dedicated search tools curated to find your specified media. 
 * **Search Collections:** A dedicated search tool used strictly to find user-created metadata vaults (Collections) across the entire Archive.
 * **Favorite Collections:** A quick-access hub containing any collections you have manually saved, sorted cleanly into specific media categories.
 
-### 2. Finding & Favoriting Collections
+### 2. Downloading & Local Storage
+The addon features an integrated download manager that supports background streaming and native file cleanup.
+* **Configuring Paths:** Before attempting to download, open the Add-on Settings, navigate to the **Downloads** tab, and assign your desired directories for Movies, TV Shows, and Audio.
+* **Downloading Media:** Find any playable item, open the Kodi Context Menu (usually 'C' on a keyboard, or long-press the 'OK' button on a remote), and select **Download to Local Storage**. The file will transfer in the background without freezing your UI.
+* **File Management:** To permanently delete a massive downloaded file from your drive, open the Context Menu on any item inside the "Local Downloads" hub and select **Delete File**.
+
+### 3. Finding & Favoriting Collections
 The Internet Archive is built on "Collections" (folders containing specific types of media). 
 * **Searching for Collections:** Select the **Search Collections** option from the main menu to look for specific themes or curators (e.g., searching "Laserdisc" will return vaults specifically dedicated to laserdisc rips). These general searches display everything, meaning you can play both movies and audio tracks right from the same list. You can also explore as deep as you want—if a collection has folders inside of folders, just click them to keep digging.
-* **Favoriting Collections:** Once you find a collection you want to keep track of, highlight it, open the Kodi Context Menu (usually 'C' on a keyboard, or long-press the 'OK' button on a remote), and choose to save it to your Movie, TV, or Audio Collections. This sends the collection to its respective subfolder in your favorites for permanent quick access. 
+* **Favoriting Collections:** Once you find a collection you want to keep track of, highlight it, open the Kodi Context Menu and choose to save it to your Movie, TV, or Audio Collections. This sends the collection to its respective subfolder in your favorites for permanent quick access. 
 
-### 3. Search Optimization
+### 4. Search Optimization
 To get the absolute best results when searching for specific media files:
 * **Contextual Searching:** Always initiate your search from within the relevant hub. Searching for a film inside the **Movies** hub will automatically filter out text files, images, and audio tracks, and will apply duration logic to hide short promo clips.
 * **Targeting specific Vaults:** When you initiate a keyword search, the addon will ask you which collection you want to search inside. Any collection you have saved to your "Favorite Collections" for that corresponding category will automatically populate in this selection menu. This allows you to specifically search for a movie *only* within your custom high-quality vaults.
 * **The Global Bypass:** If you cannot find what you are looking for in the curated lists, select the **None (Global Bypass)** option when asked where to search. This completely strips all specified collections and searches the entire Internet Archive database for your keyword.
 
-### 4. Configuring Settings
+### 5. Configuring Settings
 You can fine-tune the addon's performance to match your hardware and network speed by opening the Add-on Settings:
 * **Playback Preferences:** Hardcode your preferred video and audio formats (e.g., MP4 vs. MKV). You can also set a maximum resolution cap (like 720p or 1080p), which is highly recommended for slower internet connections.
 * **Default Collections:** Choose to default your searches to either the Global Bypass (None) or All Curated Collections for Movies, TV Shows, and Audio.
@@ -138,6 +149,6 @@ If you are experiencing buffering loops or the addon fails to track your resume 
     </network>
 </advancedsettings>
 ```
-*(Note: If you already have an `advancedsettings.xml` file, simply add the `<network>` block inside your existing `<advancedsettings>` tags).*
+*(Note: If you already have an `advancedsettings.xml` file, simply add the `<network>` block inside your existing `<advancedsettings>` tags)*
 
 Save the file and **restart Kodi**. Your streams should now initialize via standard HTTP/1.1, resolving the stuttering.

@@ -235,6 +235,15 @@ class Main(object):
                 self.clear_cache()
         elif action == 'view_changelog':
             self.show_changelog()
+        elif action == 'popular_menu':
+            self.popular_menu()
+        elif action == 'downloads_menu':
+            self.downloads_menu()
+        elif action == 'list_local_downloads':
+            self.list_local_downloads(content_type, self.parameters('search_type'))
+        elif action == 'delete_local_file':
+            if xbmcgui.Dialog().yesno(_plugin, "Are you sure you want to permanently delete this file?"):
+                self.delete_local_file(self.parameters('target'))
         else:
             if action == '':
                 self.show_splash_screen()
@@ -253,6 +262,7 @@ class Main(object):
             {'title': 'Search Movies', 'key': 'search_movie'},
             {'title': 'Search TV Shows', 'key': 'search_tv'},
             {'title': 'Search Audio & Music', 'key': 'search_audio'},
+            {'title': 'Local Downloads', 'key': 'downloads'},
             {'title': 'Search History', 'key': 'history'},
             {'title': 'Clear Cache', 'key': 'cache'}
         ]
@@ -284,7 +294,9 @@ class Main(object):
             elif i['key'] == 'continue':
                 url = f"{sys.argv[0]}?action=continue_watching"
             elif i['key'] == 'popular':
-                url = f"{sys.argv[0]}?action=list_collections&page=1&content_type=all"
+                url = f"{sys.argv[0]}?action=popular_menu"
+            elif i['key'] == 'downloads':
+                url = f"{sys.argv[0]}?action=downloads_menu"
 
             xbmcplugin.addDirectoryItems(int(sys.argv[1]), [(url, listitem, is_folder)])
 
@@ -661,6 +673,99 @@ class Main(object):
         cache.cache_clear()
         xbmcgui.Dialog().notification(_plugin, _language(30201), _icon, 3000, False)
 
+    # --- LOCAL DOWNLOAD MANAGEMENT ---
+
+    def downloads_menu(self):
+        if DEBUG:
+            self.log('downloads_menu()')
+            
+        folders = [
+            ("Movie Downloads", "movie", "video"),
+            ("TV Show Downloads", "tv", "video"),
+            ("Audio Downloads", "audio", "audio")
+        ]
+        
+        items_to_add = []
+        for title, search_type, c_type in folders:
+            listitem = xbmcgui.ListItem(title)
+            listitem.setArt({'icon': 'DefaultFolder.png', 'thumb': 'DefaultFolder.png', 'fanart': _fanart})
+            url = f"{sys.argv[0]}?" + urllib.parse.urlencode({
+                'action': 'list_local_downloads',
+                'search_type': search_type,
+                'content_type': c_type
+            })
+            items_to_add.append((url, listitem, True))
+            
+        xbmcplugin.addDirectoryItems(int(sys.argv[1]), items_to_add)
+        xbmcplugin.setContent(int(sys.argv[1]), 'files')
+        xbmcplugin.endOfDirectory(int(sys.argv[1]), cacheToDisc=False)
+
+    def list_local_downloads(self, content_type, search_type):
+        if search_type == 'tv':
+            dl_path = _settings('tv_dl_path')
+        elif search_type == 'audio':
+            dl_path = _settings('audio_dl_path')
+        else:
+            dl_path = _settings('movie_dl_path')
+            
+        if not dl_path:
+            xbmcgui.Dialog().ok("Path Not Configured", "Please configure your download directory in the add-on settings.")
+            xbmc.executebuiltin(f"Addon.OpenSettings({_addonID})")
+            xbmcplugin.endOfDirectory(int(sys.argv[1]), True)
+            return
+            
+        if not dl_path.endswith('/') and not dl_path.endswith('\\'):
+            dl_path += '/'
+            
+        if not xbmcvfs.exists(dl_path):
+            xbmcgui.Dialog().notification(_plugin, "Download folder not found or inaccessible.", _icon, 3000, False)
+            xbmcplugin.endOfDirectory(int(sys.argv[1]), True)
+            return
+            
+        dirs, files = xbmcvfs.listdir(dl_path)
+        
+        if content_type == 'video':
+            valid_exts = self.video_exts
+        elif content_type == 'audio':
+            valid_exts = self.audio_exts
+        else:
+            valid_exts = self.video_exts + self.audio_exts
+            
+        playable_files = [f for f in files if f.lower().endswith(valid_exts)]
+        
+        if not playable_files:
+            xbmcgui.Dialog().notification(_plugin, "No downloaded media found.", _icon, 3000, False)
+            xbmcplugin.endOfDirectory(int(sys.argv[1]), True)
+            return
+            
+        items_to_add = []
+        for f in playable_files:
+            filepath = dl_path + f
+            listitem = self.make_listitem({'title': f}, content_type)
+            listitem.setArt({'icon': 'DefaultVideo.png', 'thumb': 'DefaultVideo.png', 'fanart': _fanart})
+            listitem.setProperty('IsPlayable', 'true')
+            listitem.setPath(filepath)
+            
+            del_url = f"{sys.argv[0]}?" + urllib.parse.urlencode({
+                'action': 'delete_local_file',
+                'target': filepath
+            })
+            listitem.addContextMenuItems([('Delete File', f"RunPlugin({del_url})")])
+            
+            items_to_add.append((filepath, listitem, False))
+            
+        xbmcplugin.addDirectoryItems(int(sys.argv[1]), items_to_add)
+        xbmcplugin.setContent(int(sys.argv[1]), 'videos' if content_type in ['video', 'all'] else 'songs')
+        xbmcplugin.endOfDirectory(int(sys.argv[1]), cacheToDisc=False)
+
+    def delete_local_file(self, target):
+        if xbmcvfs.exists(target):
+            xbmcvfs.delete(target)
+            xbmcgui.Dialog().notification(_plugin, "File deleted.", _icon, 2000, False)
+            xbmc.executebuiltin("Container.Refresh")
+        else:
+            xbmcgui.Dialog().notification(_plugin, "File not found.", _icon, 3000, False)
+
     # --- API COMMUNICATORS ---
 
     def fetch_archive_metadata(self, query_type, target, filter_map, page, sort_param=None):
@@ -692,6 +797,31 @@ class Main(object):
         return cd
 
     # --- CORE LISTERS ---
+
+    def popular_menu(self):
+        if DEBUG:
+            self.log('popular_menu()')
+            
+        folders = [
+            ("Popular Video Collections", "video", "video"),
+            ("Popular Audio Collections", "audio", "audio")
+        ]
+        
+        items_to_add = []
+        for title, search_type, c_type in folders:
+            listitem = xbmcgui.ListItem(title)
+            listitem.setArt({'icon': 'DefaultFolder.png', 'thumb': 'DefaultFolder.png', 'fanart': _fanart})
+            url = f"{sys.argv[0]}?" + urllib.parse.urlencode({
+                'action': 'list_collections',
+                'page': 1,
+                'search_type': search_type,
+                'content_type': c_type
+            })
+            items_to_add.append((url, listitem, True))
+            
+        xbmcplugin.addDirectoryItems(int(sys.argv[1]), items_to_add)
+        xbmcplugin.setContent(int(sys.argv[1]), 'files')
+        xbmcplugin.endOfDirectory(int(sys.argv[1]), cacheToDisc=False)
 
     def list_collections(self, page, content_type):
         search_type = self.parameters('search_type')
@@ -1272,6 +1402,16 @@ class Main(object):
                 else:
                     listitem.setProperty('resumetime', str(time_pos))
             
+            dl_url = f"{sys.argv[0]}?" + urllib.parse.urlencode({
+                'action': 'play_video',
+                'target': item_id,
+                'ep_tag': tag,
+                'content_type': content_type,
+                'search_type': search_type,
+                'download': '1'
+            })
+            listitem.addContextMenuItems([('Download to Local Storage', f"RunPlugin({dl_url})")])
+            
             url = f"{sys.argv[0]}?" + urllib.parse.urlencode({
                 'action': 'play_video',
                 'target': item_id,
@@ -1290,6 +1430,7 @@ class Main(object):
     def play_video(self, item_id, content_type):
         ep_tag = self.parameters('ep_tag')
         search_type = self.parameters('search_type')
+        is_download = self.parameters('download') == '1'
         
         # Determine if Kodi is auto-advancing in the background or if we triggered our internal queue
         is_background = self.parameters('queue') == '0'
@@ -1303,7 +1444,7 @@ class Main(object):
         auto_play_setting = _settings('auto_play_queue') != 'false'
         
         # Do not manually queue if this originated from a movie search or if we are already in the background
-        do_queue = not is_background and auto_play_setting and search_type != 'movie'
+        do_queue = not is_background and auto_play_setting and search_type != 'movie' and not is_download
 
         # Access Kodi's Home Window to store/retrieve persistent session properties for native auto-advancing
         window = xbmcgui.Window(10000)
@@ -1317,7 +1458,8 @@ class Main(object):
         jd = cache.get(client.request, cache_duration, api_url)
 
         if not isinstance(jd, dict) or 'files' not in jd:
-            xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
+            if not is_download:
+                xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
             return
 
         parent_title = jd.get('metadata', {}).get('title', '')
@@ -1352,11 +1494,15 @@ class Main(object):
         sorted_tags = sorted(list(episodes.keys()), key=lambda item: [text.zfill(10) if text.isdigit() else text.lower() for text in re.split('([0-9]+)', item)])
         
         if ep_tag not in episodes:
-            xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
+            if not is_download:
+                xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
             return
             
         target_files = episodes[ep_tag]
         selected_file = None
+
+        # Fetch format override preference
+        dl_override = _settings('dl_format_override') == 'true'
 
         auto_stream = _settings('auto_select_stream') == 'true'
         user_pref_vid_ext = _settings('pref_video_ext')
@@ -1393,7 +1539,7 @@ class Main(object):
                 # Fallback to the best quality option if exact match isn't found
                 selected_file = best_match if best_match else target_files[0]
                 
-            elif auto_stream:
+            elif auto_stream and (not is_download or (is_download and dl_override)):
                 if content_type in ['video', 'all'] and max_res < 99999:
                     filtered_files = [f for f in target_files if self._safe_int(f.get('height')) <= max_res or self._safe_int(f.get('height')) == 0]
                     if filtered_files:
@@ -1423,9 +1569,10 @@ class Main(object):
                     else:
                         srcs.append(f"[{ext}] {size} | {source}")
                     
-                ret = xbmcgui.Dialog().select(_language(30203) if _language(30203) else "Select Stream", srcs)
+                ret = xbmcgui.Dialog().select(_language(30203) if _language(30203) else "Select Format", srcs)
                 if ret == -1:
-                    xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
+                    if not is_download:
+                        xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
                     return
                 
                 # Pull the user's manual selection to the front of the list to prioritize it in the fallback loop
@@ -1468,11 +1615,70 @@ class Main(object):
 
         if not successful_file:
             xbmcgui.Dialog().notification(_plugin, "All stream derivatives unresponsive. Skipping.", _icon, 3000, False)
-            xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
+            if not is_download:
+                xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, listitem=xbmcgui.ListItem())
             return
 
         # Re-assign the confirmed working file as our selected file
         selected_file = successful_file
+        
+        # --- DOWNLOAD INTERCEPT LOGIC ---
+        if is_download:
+            if search_type == 'tv':
+                dl_path = _settings('tv_dl_path')
+            elif search_type in ['audio', 'music'] or content_type == 'audio':
+                dl_path = _settings('audio_dl_path')
+            else:
+                dl_path = _settings('movie_dl_path')
+                
+            if not dl_path:
+                xbmcgui.Dialog().ok("Download Directory Not Set", "Please configure your download destination for this media type in the add-on settings.")
+                xbmc.executebuiltin(f"Addon.OpenSettings({_addonID})")
+                return
+                
+            if not dl_path.endswith('/') and not dl_path.endswith('\\'):
+                dl_path += '/'
+                
+            out_name = urllib.parse.unquote(selected_file.get('name').split('/')[-1])
+            out_path = xbmcvfs.translatePath(dl_path + out_name)
+            
+            bg_dialog = xbmcgui.DialogProgressBG()
+            bg_dialog.create(_plugin, f"Downloading: {out_name}")
+            
+            try:
+                req = urllib.request.Request(successful_surl, headers=self.headers)
+                with urllib.request.urlopen(req, timeout=15) as response:
+                    total_size = int(response.info().get('Content-Length', 0))
+                    bytes_read = 0
+                    chunk_size = 8192
+                    
+                    f = xbmcvfs.File(out_path, 'w')
+                    try:
+                        while True:
+                            chunk = response.read(chunk_size)
+                            if not chunk:
+                                break
+                            f.write(bytearray(chunk))
+                            bytes_read += len(chunk)
+                            if total_size > 0:
+                                pct = int((bytes_read / total_size) * 100)
+                                bg_dialog.update(pct, message=f"Downloading: {out_name}")
+                    finally:
+                        f.close()
+                
+                bg_dialog.update(100, message="Download Complete")
+                xbmc.sleep(2000)
+                
+                if _settings('show_dl_notification') == 'true':
+                    xbmcgui.Dialog().notification(_plugin, "Download Complete", _icon, 3000, False)
+                
+            except Exception as e:
+                self.log(f"Download Error: {str(e)}")
+                xbmcgui.Dialog().notification(_plugin, "Download Failed", _icon, 3000, False)
+            finally:
+                bg_dialog.close()
+                
+            return
         
         # Explicitly disable queue generation if the final working file is a DVD ISO
         if selected_file.get('name', '').lower().endswith('.iso'):
@@ -1559,15 +1765,19 @@ class Main(object):
                         if total > 0:
                             pct = time_pos / total
                             
-                            # Keep track of time for early stops
+                            # Keep track of time for early stops (require at least 5 seconds played)
                             if 0.01 < pct < 0.95:
-                                player.last_known_time = time_pos
+                                player.last_known_time = time_pos if time_pos > 5.0 else 0.0
                                 
                             # Proactive 95% threshold clearing before Native auto-advance destroys the player class
                             elif pct >= 0.95 and not cleared_threshold:
                                 player.last_known_time = 0.0
                                 self._remove_resume(item_id, ep_tag)
                                 cleared_threshold = True
+                        else:
+                            # Total duration unknown from API, fallback to tracking raw seconds played
+                            if time_pos > 5.0:
+                                player.last_known_time = time_pos
                     else:
                         # Player object transitioned via manual playlist forward without firing explicit stop
                         break

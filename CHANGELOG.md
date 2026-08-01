@@ -1,5 +1,16 @@
 # Patch Notes & Changelog
 
+## [1.0.0] - 2026-07-31
+### Added
+* **Background Download Manager:** Users can now download media directly to their local storage without locking up the Kodi interface. Download progress is tracked natively in the background via Kodi's `ProgressBG` dialog.
+* **Local Downloads Menu:** A new "Local Downloads" hub is available on the main menu, neatly separating your downloaded Movies, TV Shows, and Audio files.
+* **In-App File Management:** Downloaded files can be permanently deleted from your local storage directly within the addon using the new "Delete File" context menu option.
+* **Download Path Failsafes:** If a download is triggered without a configured path, the addon safely intercepts the request and asynchronously opens the settings menu to prompt configuration.
+
+### Changed & Fixed
+* **Popular Collections Overhaul:** Fixed a bug that incorrectly filtered popular collections to only display audio. The menu has been streamlined to offer explicit "Popular Video" and "Popular Audio" subdirectories, eliminating API duplication and cross-contamination.
+* **Asynchronous UI Fixes:** Settings menus now open via non-blocking macros to prevent thread crashes during unconfigured download attempts.
+
 ## [0.3.3] - 2026-06-19
 ### Added
 * **Automated Release Notes Viewer:** The addon will now automatically display the changelog upon a fresh install or immediately following an addon update.
